@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>💀 Shivam Dark Mafiya Car Racing</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: linear-gradient(135deg, #0a0000, #0a0a14, #1a0000);
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; font-family: 'Segoe UI', sans-serif;
+    overflow: hidden; touch-action: none;
+  }
+  @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  @keyframes pulse { from{opacity:0.4;transform:scale(0.8)} to{opacity:1;transform:scale(1.3)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(10px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+  @keyframes glow { 0%,100%{text-shadow:0 0 10px #ff0000} 50%{text-shadow:0 0 30px #ff0000, 0 0 60px #ff000055} }
+
+  #game-container { position: relative; user-select: none; }
+
+  /* MENU */
+  #menu {
+    text-align: center; color: white;
+    animation: fadeIn 0.5s ease; padding: 24px;
+  }
+  #menu .skull { font-size: 70px; animation: float 2s ease infinite; display: block; margin-bottom: 8px; }
+  #menu h1 {
+    font-size: 26px; font-weight: 900; margin: 0 0 4px;
+    background: linear-gradient(135deg, #8B0000, #FF0000, #cc0000);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    animation: glow 2s ease infinite; letter-spacing: 1px;
+  }
+  #menu .subtitle { font-size: 12px; font-weight: 700; color: #FF0000; letter-spacing: 2px; margin-bottom: 4px; }
+  #menu p { color: #ffffff55; margin: 0 0 20px; font-size: 12px; }
+  #menu .color-label { color: #ffffff88; font-size: 12px; margin-bottom: 8px; }
+  #color-picker { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; }
+  .color-dot {
+    width: 36px; height: 36px; border-radius: 50%; cursor: pointer;
+    border: 3px solid transparent; transition: all 0.2s;
+  }
+  .color-dot.selected { border-color: white; }
+  #start-btn {
+    background: linear-gradient(135deg, #8B0000, #cc0000);
+    border: 2px solid #FF0000; border-radius: 16px; padding: 14px 40px;
+    color: white; font-size: 17px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 8px 24px #FF000055; letter-spacing: 1px;
+    display: block; margin: 0 auto 16px;
+  }
+  #start-btn:active { transform: scale(0.97); }
+  #menu .highscore { color: #FFD60A; margin-bottom: 12px; font-size: 14px; }
+  #menu .hint { color: #ffffff33; font-size: 11px; }
+
+  /* GAME AREA */
+  #game-area { display: none; flex-direction: column; }
+  #hud {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 12px; background: #00000099;
+    border-radius: 12px 12px 0 0; color: white;
+  }
+  #hud .coins { color: #FFD60A; font-size: 13px; font-weight: 700; }
+  #hud .level { color: #FF9500; font-size: 12px; font-weight: 700; }
+  #hud .score { color: white; font-size: 15px; font-weight: 800; }
+
+  #road-container {
+    position: relative; width: 340px; height: 580px;
+    overflow: hidden; background: #0d3b1e;
+  }
+  #road {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    width: 300px; height: 100%;
+    background: linear-gradient(180deg, #2d2d44 0%, #252538 100%);
+    border-left: 4px solid #FF9500; border-right: 4px solid #FF9500;
+  }
+  .lane-line {
+    position: absolute; width: 3px; height: 100%; top: 0;
+    background: repeating-linear-gradient(180deg, #ffffff44 0px, #ffffff44 30px, transparent 30px, transparent 60px);
+  }
+  .tree { position: absolute; font-size: 26px; }
+
+  /* Cars */
+  .car {
+    position: absolute; width: 44px; height: 68px;
+    border-radius: 8px 8px 6px 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; transition: left 0.12s cubic-bezier(.4,2,.6,1);
+  }
+  .car .wheel {
+    position: absolute; width: 10px; height: 16px;
+    background: #111; border-radius: 3px;
+  }
+  .car .window {
+    position: absolute; top: 8px; left: 5px; right: 5px; height: 18px;
+    background: #00000055; border-radius: 4px; z-index: 1;
+  }
+  #player-car { z-index: 10; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.7)); }
+  #player-exhaust {
+    position: absolute; width: 16px; height: 16px;
+    background: radial-gradient(circle, #FF9500aa, transparent);
+    border-radius: 50%; animation: pulse 0.3s infinite alternate;
+    left: 50%; transform: translateX(-50%); bottom: -10px;
+  }
+
+  .coin-obj { position: absolute; font-size: 22px; animation: spin 1s linear infinite; }
+
+  /* Controls */
+  #controls {
+    display: flex; gap: 8px; padding: 10px 12px;
+    background: #00000099; border-radius: 0 0 12px 12px;
+  }
+  .ctrl-btn {
+    flex: 1; height: 60px;
+    background: linear-gradient(135deg, #1c1c2e, #2c2c3e);
+    border: 2px solid #FF0000; border-radius: 12px;
+    color: #FF0000; font-size: 26px; cursor: pointer; font-weight: 900;
+  }
+  .ctrl-btn:active { background: #2c0000; transform: scale(0.96); }
+
+  /* GAME OVER */
+  #gameover {
+    display: none; text-align: center; color: white;
+    animation: fadeIn 0.4s ease; padding: 28px 24px;
+  }
+  #gameover .crash-emoji { font-size: 56px; display: block; margin-bottom: 8px; animation: shake 0.5s ease; }
+  #gameover h2 { font-size: 32px; font-weight: 900; color: #FF3B30; margin-bottom: 4px; }
+  #gameover p { color: #ffffff55; margin-bottom: 20px; font-size: 13px; }
+  #stats { display: flex; gap: 12px; justify-content: center; margin-bottom: 20px; }
+  .stat-box { background: #1c1c2e; border-radius: 12px; padding: 10px 16px; text-align: center; }
+  .stat-label { color: #ffffff55; font-size: 10px; letter-spacing: 1px; }
+  .stat-val { font-size: 26px; font-weight: 900; }
+  #new-record {
+    background: linear-gradient(135deg, #FFD60A22, #FF950022);
+    border: 1px solid #FFD60A55; border-radius: 10px;
+    padding: 8px 16px; margin-bottom: 16px; color: #FFD60A; font-size: 13px;
+    display: none;
+  }
+  #gameover-btns { display: flex; gap: 10px; justify-content: center; }
+  #replay-btn {
+    background: linear-gradient(135deg, #8B0000, #cc0000);
+    border: 2px solid #FF0000; border-radius: 12px; padding: 12px 24px;
+    color: white; font-size: 15px; font-weight: 800; cursor: pointer;
+  }
+  #menu-btn {
+    background: #1c1c2e; border: 2px solid #ffffff22;
+    border-radius: 12px; padding: 12px 24px;
+    color: white; font-size: 15px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div id="game-container">
+
+  <!-- MENU -->
+  <div id="menu">
+    <span class="skull">💀</span>
+    <h1>💀 SHIVAM DARK MAFIYA 💀</h1>
+    <div class="subtitle">CAR RACING GAME</div>
+    <p>🔥 Dark Mafiya Ki Sadkon Par Race Karo! 🔥</p>
+    <div class="color-label">Apni car ka rang chunein:</div>
+    <div id="color-picker">
+      <div class="color-dot selected" style="background:#FF3B30" data-color="#FF3B30" onclick="selectColor(this)"></div>
+      <div class="color-dot" style="background:#007AFF" data-color="#007AFF" onclick="selectColor(this)"></div>
+      <div class="color-dot" style="background:#34C759" data-color="#34C759" onclick="selectColor(this)"></div>
+      <div class="color-dot" style="background:#FF9500" data-color="#FF9500" onclick="selectColor(this)"></div>
+    </div>
+    <button id="start-btn" onclick="startGame()">💀 RACE SHURU KARO 🚦</button>
+    <div class="highscore">🏆 Best Score: <strong id="hs-menu">0</strong></div>
+    <div class="hint">📱 Left/Right swipe ya buttons se chalao</div>
+  </div>
+
+  <!-- GAME -->
+  <div id="game-area">
+    <div id="hud">
+      <span class="coins">🪙 <span id="coin-display">0</span></span>
+      <span class="level" id="level-display">⚡ Beginner</span>
+      <span class="score">🏁 <span id="score-display">0</span></span>
+    </div>
+    <div id="road-container">
+      <div id="road">
+        <div class="lane-line" id="lane1" style="left:100px"></div>
+        <div class="lane-line" id="lane2" style="left:200px"></div>
+      </div>
+      <!-- Trees -->
+      <div id="trees-left"></div>
+      <div id="trees-right"></div>
+      <!-- Player Car -->
+      <div class="car" id="player-car">
+        🏎️
+        <div class="window"></div>
+        <div class="wheel" style="left:-8px;top:10px"></div>
+        <div class="wheel" style="right:-8px;top:10px"></div>
+        <div class="wheel" style="left:-8px;bottom:10px"></div>
+        <div class="wheel" style="right:-8px;bottom:10px"></div>
+        <div id="player-exhaust"></div>
+      </div>
+      <!-- Enemies and Coins rendered by JS -->
+    </div>
+    <div id="controls">
+      <button class="ctrl-btn" id="left-btn">◀</button>
+      <button class="ctrl-btn" id="right-btn">▶</button>
+    </div>
+  </div>
+
+  <!-- GAME OVER -->
+  <div id="gameover">
+    <span class="crash-emoji">💥</span>
+    <h2>CRASH!</h2>
+    <p>Aapki Dark Mafiya car crash ho gayi!</p>
+    <div id="stats">
+      <div class="stat-box">
+        <div class="stat-label">SCORE</div>
+        <div class="stat-val" id="final-score" style="color:#FF9500">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">COINS</div>
+        <div class="stat-val" id="final-coins" style="color:#FFD60A">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">BEST</div>
+        <div class="stat-val" id="final-hs" style="color:#34C759">0</div>
+      </div>
+    </div>
+    <div id="new-record">🎉 Naya High Score! Shabaash Shivam! 🎉</div>
+    <div id="gameover-btns">
+      <button id="replay-btn" onclick="startGame()">🔄 Phir Khelo</button>
+      <button id="menu-btn" onclick="showMenu()">🏠 Menu</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const ROAD_W = 300;
+const LANE_COUNT = 3;
+const LANE_W = ROAD_W / LANE_COUNT;
+const CAR_W = 44;
+const CAR_H = 68;
+const GAME_H = 580;
+const GAME_TOTAL_W = 340;
+const ROAD_LEFT = (GAME_TOTAL_W - ROAD_W) / 2;
+
+let playerLane = 1;
+let playerColor = "#FF3B30";
+let score = 0;
+let coinCount = 0;
+let speed = 4;
+let roadOffset = 0;
+let highScore = parseInt(localStorage.getItem("smg_hs") || "0");
+let gameRunning = false;
+let animFrame;
+let lastEnemy = 0;
+let lastCoin = 0;
+let enemies = [];
+let coins = [];
+let trees = [];
+
+// Init
+document.getElementById("hs-menu").textContent = highScore;
+
+function selectColor(el) {
+  document.querySelectorAll(".color-dot").forEach(d => d.classList.remove("selected"));
+  el.classList.add("selected");
+  playerColor = el.dataset.color;
+}
+
+function getLaneX(lane) {
+  return ROAD_LEFT + lane * LANE_W + (LANE_W - CAR_W) / 2;
+}
+
+// Trees init
+function initTrees() {
+  const tl = document.getElementById("trees-left");
+  const tr = document.getElementById("trees-right");
+  tl.innerHTML = ""; tr.innerHTML = "";
+  trees = [];
+  for (let i = 0; i < 8; i++) {
+    let el = document.createElement("div");
+    el.className = "tree";
+    el.textContent = "🌲";
+    el.style.left = (ROAD_LEFT - 38) + "px";
+    el.style.top = (i * 80 - 30) + "px";
+    document.getElementById("road-container").appendChild(el);
+    trees.push({ el, side: "left", baseY: i * 80 - 30 });
+
+    let er = document.createElement("div");
+    er.className = "tree";
+    er.textContent = "🌲";
+    er.style.left = (ROAD_LEFT + ROAD_W + 8) + "px";
+    er.style.top = (i * 80 + 40) + "px";
+    document.getElementById("road-container").appendChild(er);
+    trees.push({ el: er, side: "right", baseY: i * 80 + 40 });
+  }
+}
+
+function updateTrees() {
+  trees.forEach(t => {
+    let y = (t.baseY + roadOffset * 0.4) % (GAME_H + 70) - 70;
+    if (y < -50) y += GAME_H + 120;
+    t.el.style.top = y + "px";
+  });
+  // Lane lines
+  document.getElementById("lane1").style.backgroundPositionY = (roadOffset % 60) + "px";
+  document.getElementById("lane2").style.backgroundPositionY = (roadOffset % 60) + "px";
+}
+
+function spawnEnemy(ts) {
+  const lane = Math.floor(Math.random() * LANE_COUNT);
+  const emojis = ["🚕", "🚙", "🚐", "🚌"];
+  const emoji = emojis[Math.floor(Math.random() * emojis.length)];
+  const colors = { "🚕": "#FFD60A", "🚙": "#30B0C7", "🚐": "#FF453A", "🚌": "#FF6B00" };
+  const el = document.createElement("div");
+  el.className = "car";
+  el.innerHTML = emoji + '<div class="window"></div>';
+  el.style.background = `linear-gradient(180deg, ${colors[emoji]||"#888"} 0%, #333 100%)`;
+  el.style.left = getLaneX(lane) + "px";
+  el.style.top = "-70px";
+  el.style.transition = "none";
+  document.getElementById("road-container").appendChild(el);
+  enemies.push({ el, lane, y: -70 });
+}
+
+function spawnCoin() {
+  const lane = Math.floor(Math.random() * LANE_COUNT);
+  const el = document.createElement("div");
+  el.className = "coin-obj";
+  el.textContent = "🪙";
+  el.style.left = (ROAD_LEFT + lane * LANE_W + LANE_W / 2 - 11) + "px";
+  el.style.top = "-30px";
+  document.getElementById("road-container").appendChild(el);
+  coins.push({ el, lane, y: -30 });
+}
+
+function checkCollision(lane, y) {
+  const playerY = GAME_H - 140;
+  return lane === playerLane && y + CAR_H > playerY && y < playerY + CAR_H;
+}
+
+function gameLoop(ts) {
+  if (!gameRunning) return;
+  roadOffset += speed;
+  score++;
+  speed = 4 + Math.floor(score / 200) * 0.5;
+
+  // HUD
+  document.getElementById("score-display").textContent = score;
+  const lvl = speed <= 4 ? "Beginner" : speed <= 5 ? "Fast" : speed <= 6 ? "Turbo" : "MAX!";
+  document.getElementById("level-display").textContent = "⚡ " + lvl;
+
+  updateTrees();
+
+  // Enemy spawn
+  const spawnInterval = Math.max(600, 1200 / (speed / 4));
+  if (ts - lastEnemy > spawnInterval) {
+    lastEnemy = ts;
+    spawnEnemy(ts);
+  }
+
+  // Coin spawn
+  if (ts - lastCoin > 1800) {
+    lastCoin = ts;
+    spawnCoin();
+  }
+
+  // Move enemies
+  const playerY = GAME_H - 140;
+  enemies = enemies.filter(e => {
+    e.y += speed * 1.5;
+    e.el.style.top = e.y + "px";
+    if (e.y > GAME_H) {
+      e.el.remove(); return false;
+    }
+    if (checkCollision(e.lane, e.y)) {
+      e.el.remove();
+      endGame(); return false;
+    }
+    return true;
+  });
+
+  // Move coins
+  coins = coins.filter(c => {
+    c.y += speed * 1.5;
+    c.el.style.top = c.y + "px";
+    if (c.y > GAME_H) { c.el.remove(); return false; }
+    if (c.lane === playerLane && c.y + 24 > playerY && c.y < playerY + CAR_H) {
+      coinCount++;
+      document.getElementById("coin-display").textContent = coinCount;
+      c.el.remove(); return false;
+    }
+    return true;
+  });
+
+  animFrame = requestAnimationFrame(gameLoop);
+}
+
+function updatePlayerPos() {
+  const x = getLaneX(playerLane);
+  document.getElementById("player-car").style.left = x + "px";
+}
+
+function moveLeft() { if (playerLane > 0) { playerLane--; updatePlayerPos(); } }
+function moveRight() { if (playerLane < LANE_COUNT - 1) { playerLane++; updatePlayerPos(); } }
+
+function endGame() {
+  gameRunning = false;
+  cancelAnimationFrame(animFrame);
+
+  if (score > highScore) {
+    highScore = score;
+    localStorage.setItem("smg_hs", highScore);
+    document.getElementById("new-record").style.display = "block";
+  } else {
+    document.getElementById("new-record").style.display = "none";
+  }
+
+  document.getElementById("final-score").textContent = score;
+  document.getElementById("final-coins").textContent = "🪙 " + coinCount;
+  document.getElementById("final-hs").textContent = "🏆 " + highScore;
+
+  document.getElementById("game-area").style.display = "none";
+  document.getElementById("gameover").style.display = "block";
+}
+
+function startGame() {
+  // Reset
+  score = 0; coinCount = 0; speed = 4; roadOffset = 0;
+  playerLane = 1; lastEnemy = 0; lastCoin = 0;
+
+  // Clear enemies/coins
+  enemies.forEach(e => e.el.remove()); enemies = [];
+  coins.forEach(c => c.el.remove()); coins = [];
+
+  // Remove old trees
+  document.querySelectorAll(".tree").forEach(t => t.remove());
+
+  document.getElementById("score-display").textContent = "0";
+  document.getElementById("coin-display").textContent = "0";
+  document.getElementById("level-display").textContent = "⚡ Beginner";
+
+  // Player
+  const pc = document.getElementById("player-car");
+  pc.style.background = `linear-gradient(180deg, ${playerColor} 0%, ${playerColor}cc 100%)`;
+  pc.style.top = (GAME_H - 140) + "px";
+  updatePlayerPos();
+
+  document.getElementById("menu").style.display = "none";
+  document.getElementById("gameover").style.display = "none";
+  document.getElementById("game-area").style.display = "flex";
+
+  initTrees();
+  gameRunning = true;
+  animFrame = requestAnimationFrame(gameLoop);
+}
+
+function showMenu() {
+  gameRunning = false;
+  cancelAnimationFrame(animFrame);
+  enemies.forEach(e => e.el.remove()); enemies = [];
+  coins.forEach(c => c.el.remove()); coins = [];
+  document.querySelectorAll(".tree").forEach(t => t.remove());
+  document.getElementById("gameover").style.display = "none";
+  document.getElementById("game-area").style.display = "none";
+  document.getElementById("hs-menu").textContent = highScore;
+  document.getElementById("menu").style.display = "block";
+}
+
+// Touch swipe
+let touchStartX = null;
+document.getElementById("road-container").addEventListener("touchstart", e => {
+  touchStartX = e.touches[0].clientX;
+}, { passive: true });
+document.getElementById("road-container").addEventListener("touchend", e => {
+  if (touchStartX === null) return;
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(dx) > 30) dx > 0 ? moveRight() : moveLeft();
+  touchStartX = null;
+});
+
+// Buttons
+document.getElementById("left-btn").addEventListener("touchstart", e => { e.preventDefault(); moveLeft(); });
+document.getElementById("right-btn").addEventListener("touchstart", e => { e.preventDefault(); moveRight(); });
+document.getElementById("left-btn").addEventListener("click", moveLeft);
+document.getElementById("right-btn").addEventListener("click", moveRight);
+
+// Keyboard
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") moveLeft();
+  if (e.key === "ArrowRight") moveRight();
+});
+</script>
+</body>
+</html>
